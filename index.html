@@ -59,7 +59,7 @@
         </div>
         <div>
           <h1 class="text-xs font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
-            ระบบสถิติอุบัติเหตุทางถนน 
+            ระบบสถิติอุบัติเหตุทางถนน
             <span class="bg-teal-500/20 text-teal-300 text-[9px] px-2 py-0.5 rounded-full border border-teal-500/30 font-normal">เทศบาลตำบลฉลุง</span>
             <span id="roleBadge" class="bg-indigo-500/30 text-indigo-200 text-[9px] px-2 py-0.5 rounded-full border border-indigo-400/40 font-semibold">👷 โหมดสาธารณะ</span>
             <span id="syncBadge" class="bg-emerald-500/30 text-emerald-200 text-[9px] px-2 py-0.5 rounded-full border border-emerald-400/40 font-semibold">☁️ ฐานข้อมูลกลาง Google Sheets</span>
@@ -67,7 +67,7 @@
           </h1>
         </div>
       </div>
-      
+
       <div class="flex flex-wrap items-center gap-2 no-print">
         <span id="lastUpdatedText" class="text-[10px] text-slate-400 hidden sm:inline">อัปเดตล่าสุด: -</span>
         <button onclick="openModalForAdd()" class="bg-teal-600 hover:bg-teal-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1">
@@ -82,7 +82,7 @@
         <button id="registerAdminBtn" onclick="openRegisterModal()" class="hidden bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition items-center gap-1">
           👤 สมัครแอดมินใหม่
         </button>
-        
+
         <div class="h-4 w-[1px] bg-slate-700 my-auto"></div>
         <button id="adminToggleBtn" onclick="handleAdminToggleClick()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">
           🔐 เข้าสู่โหมดแอดมิน
@@ -233,7 +233,7 @@
 
   </main>
 
-  <!-- Modal เข้าสู่ระบบแอดมิน (ปลอดภัย ไร้การเปิดเผยรหัสผ่าน) -->
+  <!-- Modal เข้าสู่ระบบแอดมิน -->
   <div id="loginModal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden border text-xs">
       <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
@@ -315,9 +315,15 @@
           </div>
         </div>
         <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
-          <div class="flex justify-between items-center">
+          <div class="flex justify-between items-center gap-2 flex-wrap">
             <label class="font-bold text-slate-800">📍 กำหนดพิกัด GPS บนแผนที่</label>
-            <button type="button" onclick="getCurrentGPSLocation()" class="bg-teal-600 text-white px-2.5 py-1 rounded-lg text-[11px]">◎ ใช้ GPS ปัจจุบัน</button>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="flex items-center gap-1 bg-white p-0.5 rounded-lg border border-slate-200">
+                <button type="button" onclick="setModalMapLayer('street')" id="modalBtnStreet" class="px-2 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-semibold transition">🗺️ ถนน</button>
+                <button type="button" onclick="setModalMapLayer('satellite')" id="modalBtnSat" class="px-2 py-0.5 rounded-md text-slate-700 hover:bg-slate-100 text-[10px] font-semibold transition">🛰️ ดาวเทียม</button>
+              </div>
+              <button type="button" onclick="getCurrentGPSLocation()" class="bg-teal-600 text-white px-2.5 py-1 rounded-lg text-[11px]">◎ ใช้ GPS ปัจจุบัน</button>
+            </div>
           </div>
           <div id="modalMap" class="w-full h-44 rounded-lg border relative z-10"></div>
           <div class="flex justify-between bg-white p-2 rounded-lg border font-mono text-[11px]">
@@ -389,10 +395,22 @@
 
     let records = [], mainMap = null, modalMap = null, modalMarker = null, mainMapLayers = [];
     let currentTileLayer = null;
+    let modalTileLayer = null;
+    let modalLayerType = 'street';
+
+    const TILE_URLS = {
+      street: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+    };
 
     const tileLayers = {
-      street: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }),
-      satellite: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 })
+      street: L.tileLayer(TILE_URLS.street, { maxZoom: 19 }),
+      satellite: L.tileLayer(TILE_URLS.satellite, { maxZoom: 19 })
+    };
+
+    const modalTileLayers = {
+      street: L.tileLayer(TILE_URLS.street, { maxZoom: 19 }),
+      satellite: L.tileLayer(TILE_URLS.satellite, { maxZoom: 19 })
     };
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -509,27 +527,27 @@
         document.getElementById('roleBadge').innerHTML = '🔒 โหมดผู้ดูแลระบบ (Admin)';
         document.getElementById('roleBadge').className = 'bg-rose-500/30 text-rose-200 text-[9px] px-2 py-0.5 rounded-full border border-rose-400/40 font-semibold';
         document.getElementById('adminToggleBtn').innerHTML = '🚪 ออกจากโหมดแอดมิน';
-        
+
         document.getElementById('adminSection').classList.remove('hidden');
         document.getElementById('adminColHeader').classList.remove('hidden');
         document.getElementById('adminTableBadge').classList.remove('hidden');
         document.getElementById('adminReportBtn').classList.remove('hidden');
         document.getElementById('adminExcelBtn').classList.remove('hidden');
         document.getElementById('registerAdminBtn').classList.remove('hidden');
-        
+
         if (mainMap) { setTimeout(() => mainMap.invalidateSize(), 100); }
       } else {
         document.getElementById('roleBadge').innerHTML = '👷 โหมดสาธารณะ';
         document.getElementById('roleBadge').className = 'bg-indigo-500/30 text-indigo-200 text-[9px] px-2 py-0.5 rounded-full border border-indigo-400/40 font-semibold';
         document.getElementById('adminToggleBtn').innerHTML = '🔐 เข้าสู่โหมดแอดมิน';
-        
+
         document.getElementById('adminSection').classList.add('hidden');
         document.getElementById('adminColHeader').classList.add('hidden');
         document.getElementById('adminTableBadge').classList.add('hidden');
         document.getElementById('adminReportBtn').classList.add('hidden');
         document.getElementById('adminExcelBtn').classList.add('hidden');
         document.getElementById('registerAdminBtn').classList.add('hidden');
-        
+
         showToast('สลับกลับสู่โหมดสาธารณะ');
       }
       renderAll();
@@ -639,7 +657,7 @@
         [6.7310, 100.0610], [6.7320, 100.0700], [6.7250, 100.0725],
         [6.7170, 100.0680], [6.7165, 100.0610], [6.7220, 100.0580]
       ];
-      
+
       const municipalityPolygon = L.polygon(boundaryCoords, {
         color: '#0284c7', weight: 3, dashArray: '6,6', fillColor: '#38bdf8', fillOpacity: 0.15
       }).addTo(mainMap);
@@ -694,7 +712,7 @@
 
         if (timeStr.includes(':')) {
           const match = timeStr.match(/(\d{2}):(\d{2})/);
-          if (match) { hr = parseInt(match[1], 10); } 
+          if (match) { hr = parseInt(match[1], 10); }
           else { const parts = timeStr.split(':'); hr = parseInt(parts[0], 10); }
         } else if (!isNaN(timeStr) && timeStr !== '') {
           const totalMinutes = Math.round(parseFloat(timeStr) * 24 * 60);
@@ -703,9 +721,9 @@
 
         if (isNaN(hr)) return;
 
-        if (hr >= 6 && hr < 12) { slots['เช้า (06-12 น.)']++; } 
-        else if (hr >= 12 && hr < 16) { slots['บ่าย (12-16 น.)']++; } 
-        else if (hr >= 16 && hr < 20) { slots['เย็น (16-20 น.)']++; } 
+        if (hr >= 6 && hr < 12) { slots['เช้า (06-12 น.)']++; }
+        else if (hr >= 12 && hr < 16) { slots['บ่าย (12-16 น.)']++; }
+        else if (hr >= 16 && hr < 20) { slots['เย็น (16-20 น.)']++; }
         else { slots['ดึก (20-06 น.)']++; }
       });
 
@@ -720,7 +738,7 @@
         const isPeak = count === maxVal && count > 0;
         if (isPeak) hasPeak = true;
         const pct = Math.round((count / maxVal) * 100);
-        
+
         container.innerHTML += `
           <div class="space-y-0.5 ${isPeak ? 'bg-rose-50/70 p-1.5 rounded-lg border border-rose-200' : ''}">
             <div class="flex justify-between text-[10px] font-medium">
@@ -760,8 +778,8 @@
     function renderTable(providedData = null) {
       const data = providedData || getFilteredData();
       const q = (document.getElementById('searchInput').value || '').toLowerCase();
-      
-      const filtered = data.filter(r => 
+
+      const filtered = data.filter(r =>
         (r.zone && r.zone.toLowerCase().includes(q)) ||
         (r.place && r.place.toLowerCase().includes(q)) ||
         (r.cause && r.cause.toLowerCase().includes(q)) ||
@@ -780,7 +798,7 @@
       filtered.forEach(r => {
         const tr = document.createElement('tr');
         const zDef = ZONE_DEFINITIONS[r.zone] || { badgeClass: 'bg-slate-100 text-slate-700 border-slate-300' };
-        
+
         let sevBadge = r.severity == 3 ? '<span class="bg-rose-100 text-rose-700 font-bold px-1.5 py-0.5 rounded text-[9px]">🔴 เสียชีวิต</span>' :
                        (r.severity == 2 ? '<span class="bg-amber-100 text-amber-700 font-bold px-1.5 py-0.5 rounded text-[9px]">🟠 บาดเจ็บ</span>' :
                        '<span class="bg-emerald-100 text-emerald-700 font-bold px-1.5 py-0.5 rounded text-[9px]">🟢 ทรัพย์สิน</span>');
@@ -811,7 +829,7 @@
       document.getElementById('submitBtnText').innerText = 'บันทึกเหตุการณ์';
       document.getElementById('recordModal').classList.remove('hidden');
       document.getElementById('fieldDate').valueAsDate = new Date();
-      
+
       setTimeout(() => {
         initOrRefreshModalMap();
         handleZoneChangeInModal();
@@ -849,10 +867,40 @@
     function initOrRefreshModalMap() {
       if (!modalMap) {
         modalMap = L.map('modalMap').setView([6.7235, 100.0655], 15);
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(modalMap);
+        modalTileLayer = modalTileLayers[modalLayerType].addTo(modalMap);
+        updateModalLayerButtons();
         modalMap.on('click', e => setModalMarker(e.latlng.lat, e.latlng.lng, false));
       } else {
         modalMap.invalidateSize();
+        setModalMapLayer(modalLayerType, false);
+      }
+    }
+
+    function updateModalLayerButtons() {
+      const btnStreet = document.getElementById('modalBtnStreet');
+      const btnSat = document.getElementById('modalBtnSat');
+      if (!btnStreet || !btnSat) return;
+
+      if (modalLayerType === 'satellite') {
+        btnSat.className = 'px-2 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-semibold transition';
+        btnStreet.className = 'px-2 py-0.5 rounded-md text-slate-700 hover:bg-slate-100 text-[10px] font-semibold transition';
+      } else {
+        btnStreet.className = 'px-2 py-0.5 rounded-md bg-teal-600 text-white text-[10px] font-semibold transition';
+        btnSat.className = 'px-2 py-0.5 rounded-md text-slate-700 hover:bg-slate-100 text-[10px] font-semibold transition';
+      }
+    }
+
+    function setModalMapLayer(type, notify = true) {
+      modalLayerType = type === 'satellite' ? 'satellite' : 'street';
+      updateModalLayerButtons();
+      if (!modalMap) return;
+
+      if (modalTileLayer) {
+        modalMap.removeLayer(modalTileLayer);
+      }
+      modalTileLayer = modalTileLayers[modalLayerType].addTo(modalMap);
+      if (notify) {
+        showToast(modalLayerType === 'satellite' ? 'เปลี่ยนแผนที่บันทึกเป็นภาพดาวเทียม' : 'เปลี่ยนแผนที่บันทึกเป็นแผนที่ถนน');
       }
     }
 
@@ -866,7 +914,7 @@
       document.getElementById('fieldLat').value = lat;
       document.getElementById('fieldLng').value = lng;
       document.getElementById('coordDisplay').innerText = `${parseFloat(lat).toFixed(6)}, ${parseFloat(lng).toFixed(6)}`;
-      
+
       if(modalMap) {
         if(modalMarker) {
           modalMarker.setLatLng([lat, lng]);
@@ -888,11 +936,11 @@
         pos => {
           setModalMarker(pos.coords.latitude, pos.coords.longitude, true);
           showToast('จับพิกัดปัจจุบันสำเร็จ');
-        }, 
+        },
         err => {
           handleZoneChangeInModal();
           showToast('ไม่สามารถเข้าถึง GPS ได้ - ใช้พิกัดกลางชุมชนแทน');
-        }, 
+        },
         { timeout: 10000, enableHighAccuracy: true, maximumAge: 0 }
       );
     }
@@ -946,7 +994,7 @@
     }
 
     function deleteRecord(id) {
-      if(confirm('⚠️ คำเตือน: คุณกำลังจะลบข้อมูลอุบัติเหตุนี้ออกจาก Google Sheets ยืนยันการลบ?')) { 
+      if(confirm('⚠️ คำเตือน: คุณกำลังจะลบข้อมูลอุบัติเหตุนี้ออกจาก Google Sheets ยืนยันการลบ?')) {
         showLoading(true);
         fetch(GOOGLE_SCRIPT_URL, {
           method: 'POST',
